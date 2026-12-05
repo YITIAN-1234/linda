@@ -634,14 +634,14 @@
   const SKEY = sid => "linda_session_" + sid;
 
   function getSession(sid) {
-    if (HAS_SESSION_STORE) {
-      let s = null;
-      try { s = JSON.parse(sessionStorage.getItem(SKEY(sid)) || "null"); } catch (e) { s = null; }
-      if (!s) s = { history: [], slots: {} };
-      return s;
-    }
+    // 内存优先：同一页面内共享同一对象引用，避免多份副本互相覆盖（关键修复）
     let s = MEM_SESSIONS.get(sid);
-    if (!s) { s = { history: [], slots: {} }; MEM_SESSIONS.set(sid, s); }
+    if (s) return s;
+    if (HAS_SESSION_STORE) {
+      try { s = JSON.parse(sessionStorage.getItem(SKEY(sid)) || "null"); } catch (e) { s = null; }
+    }
+    if (!s) s = { history: [], slots: {} };
+    MEM_SESSIONS.set(sid, s);
     return s;
   }
   function saveSession(sid, s) {
